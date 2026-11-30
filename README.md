@@ -1,214 +1,119 @@
 # Juntar PDFs
 
-PWA que combina vários arquivos PDF em um único documento, na ordem escolhida
-pelo usuário. Todo o processamento acontece **no navegador**: nenhum PDF é
-enviado para servidor, e o app continua funcionando **offline** depois do
-primeiro acesso.
+PWA que combina **PDFs, imagens (PNG/JPG), documentos do Word (.docx) e planilhas do Excel (.xlsx/.xls)** em um único PDF, na ordem escolhida.
 
-![Stack](https://img.shields.io/badge/stack-HTML%20%2B%20CSS%20%2B%20JS-4338ca)
-![Offline](https://img.shields.io/badge/offline-100%25-0b7a6b)
+Todo o processamento — conversão e junção — acontece **no navegador**. Nenhum arquivo é enviado para servidor.
 
----
-
-## Recursos
-
-- **Upload** por botão ("Adicionar PDFs") e por arrastar e soltar em uma área destacada.
-- Aceita apenas `.pdf`; arquivos de outro tipo geram um aviso amigável com o nome do arquivo.
-- É possível adicionar mais PDFs depois, sem perder a lista atual.
-- **Cards** com miniatura da primeira página, nome, número de páginas e tamanho.
-- **Reordenação** arrastando (mouse e toque) e por botões "subir" / "descer" (acessibilidade).
-- Número da posição visível em cada card, remoção individual e "Limpar tudo".
-- **União** com [pdf-lib](https://pdf-lib.js.org/), exatamente na ordem da lista.
-- Barra de progresso com o arquivo que está sendo processado.
-- Nome do arquivo final editável (padrão `pdf-unido.pdf`) e download automático.
-- Erros claros para PDF **corrompido** ou **protegido por senha**, indicando qual arquivo falhou.
-- **PWA instalável** (Android, iOS e desktop) com botão "Instalar app" quando o
-  navegador oferece `beforeinstallprompt`; no iOS, instruções manuais.
-- **Modo claro e escuro** seguindo a preferência do sistema, layout mobile-first,
-  navegação por teclado e foco visível.
-
-## Tecnologias
-
-| Função | Biblioteca | Onde fica |
-| --- | --- | --- |
-| Unir PDFs | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17 | `vendor/pdf-lib.min.js` |
-| Miniaturas e contagem de páginas | [PDF.js](https://mozilla.github.io/pdf.js/) (pdfjs-dist 4.10) | `vendor/pdfjs/` |
-| Arrastar e soltar com toque | [SortableJS](https://sortablejs.github.io/Sortable/) 1.15 | `vendor/Sortable.min.js` |
-
-Nenhuma dependência vem de CDN: todas são servidas localmente, como o modo
-offline exige. O projeto é **HTML, CSS e JavaScript puro** — não há build
-obrigatório para rodar ou publicar.
-
-## Estrutura
-
-```
-.
-├── index.html                 # Interface (única página)
-├── manifest.json              # Manifesto do PWA
-├── sw.js                      # Service Worker (pré-cache + cache-first)
-├── css/styles.css             # Tema claro/escuro, layout responsivo
-├── js/app.js                  # Upload, miniaturas, ordenação, união, PWA
-├── icons/                     # Ícones PNG (192, 512, maskable, iOS, favicon)
-├── vendor/                    # pdf-lib, PDF.js (+ cmaps/fontes/wasm), SortableJS
-├── scripts/
-│   ├── dev-server.mjs         # Servidor local (npm start)
-│   ├── copy-vendor.mjs        # Copia as libs de node_modules para vendor/
-│   ├── generate-icons.mjs     # Gera os ícones PNG sem dependências
-│   └── build-precache.mjs     # Gera a lista de pré-cache e a versão do SW
-├── package.json               # Apenas dependências de desenvolvimento/cópia
-└── README.md
-```
-
-> `vendor/` e `icons/` já estão prontos no repositório. `node_modules/` existe
-> somente para copiar as bibliotecas novamente quando quiser atualizá-las.
+- Conversão automática em segundo plano, com status por arquivo
+- Miniaturas, contagem de páginas, tamanho e formato original em cada card
+- Reordenação por arrastar (mouse e toque) e por botões subir/descer
+- Prévia do PDF antes de juntar, com navegação de páginas
+- Nome editável do arquivo final e download automático
+- Tema claro/escuro pelo sistema, textos em pt-BR, avisos para leitores de tela
+- Funciona offline depois do primeiro acesso (Service Worker + Workbox)
 
 ## Como rodar localmente
 
-O Service Worker **só funciona em `http://localhost` ou HTTPS** — abrir o
-`index.html` direto pelo `file://` não registra o SW e quebra o modo offline.
-
-### Opção 1 — servidor incluído (recomendado)
+Requisitos: **Node.js 20.19+** (testado com Node 24) e npm.
 
 ```bash
-npm start
+npm install
+npm run dev
 ```
 
-Abre em <http://localhost:5173>. Se a porta estiver ocupada, o servidor usa a
-próxima livre (5174, 5175…). Para escolher outra porta:
+Abra o endereço mostrado no terminal (por padrão `http://127.0.0.1:5173`).
+
+O script `dev` copia antes os CMaps e as fontes do PDF.js para `public/pdfjs/`. Se preferir, rode `npm run assets:pdfjs` separadamente.
+
+Para gerar a versão de produção:
 
 ```bash
-PORT=8080 npm start
+npm run build     # gera dist/
+npm run preview   # serve dist/ em http://127.0.0.1:4173
 ```
 
-### Opção 2 — sem Node
-
-Qualquer servidor estático serve. Exemplos:
-
-```bash
-python -m http.server 5173
-# ou
-npx serve .
-```
-
-### Opção 3 — extensão "Live Server" do VS Code
-
-Clique com o botão direito em `index.html` → *Open with Live Server*.
-
-### Reinstalar as bibliotecas (opcional)
-
-Se quiser atualizar as versões ou regerar os arquivos:
-
-```bash
-npm install     # instala e roda o build (vendor + ícones + pré-cache)
-npm run build   # ou apenas regerar vendor/, icons/ e sw.js
-```
-
-`npm install` dispara o script `postinstall`, que copia as bibliotecas para
-`vendor/`, gera os ícones e atualiza a lista de pré-cache do Service Worker.
+> O Service Worker só funciona em **HTTPS** ou em **localhost/127.0.0.1**. Abrir o `index.html` direto do disco (`file://`) desativa o modo offline.
 
 ## Como testar o modo offline
 
-1. Rode `npm start` e abra <http://localhost:5173>.
-2. Espere o registro do Service Worker. O rodapé mostra
-   **"Pronto para usar offline"** quando ele está ativo.
-   No DevTools → *Application* → *Service Workers*, o status deve ser `activated`
-   e *Cache Storage* deve conter `juntar-pdfs-<hash>` com todos os arquivos.
-3. Adicione dois PDFs, junte-os e confirme o download (isso garante que as
-   miniaturas e a união funcionam com o cache já preenchido).
-4. No DevTools → *Network*, marque **Offline** (ou desligue o Wi-Fi).
-5. Recarregue a página: a interface deve abrir normalmente e continuar unindo PDFs.
-6. (Opcional) Em *Application* → *Manifest*, verifique se o app é instalável e
-   use "Install" para abrir em modo standalone.
+1. Rode `npm run build && npm run preview` e abra a URL.
+2. Espere o selo **“Pronto para usar offline”** aparecer no rodapé (o Workbox pré-cacheia o app inteiro, inclusive os conversores de Word/Excel).
+3. No DevTools → Application → Service Workers, marque **Offline** (ou desligue o Wi-Fi).
+4. Recarregue a página: ela abre normalmente; adicione arquivos e gere o PDF sem rede.
 
-Para testar no celular na mesma rede, sirva em `0.0.0.0` com
-`npx serve . --listen 5173` (o Service Worker também exige HTTPS fora de
-`localhost` — veja a seção de publicação).
+Para conferir o pré-cache: DevTools → Application → Cache Storage → `workbox-precache-v2-…`.
 
-## Como publicar de graça
+## Publicar de graça
 
-Todos os caminhos do projeto são **relativos**, então ele funciona tanto na raiz
-de um domínio quanto em um subdiretório (por exemplo, `usuario.github.io/juntar-pdfs/`).
-Não há etapa de build: publique os arquivos como estão.
+A saída é 100% estática (`dist/`), com caminhos relativos (`base: './'`), então funciona na raiz ou em subpastas.
 
 ### GitHub Pages
 
-1. Crie um repositório e envie o projeto **sem** `node_modules/` (já está no `.gitignore`).
-2. No GitHub: *Settings* → *Pages* → *Source*: **Deploy from a branch**.
-3. Escolha a branch `main` e a pasta `/ (root)` e salve.
-4. Em alguns minutos o app estará em `https://SEU-USUARIO.github.io/REPOSITORIO/`.
+```bash
+npm run build
+npx gh-pages -d dist        # publica dist/ na branch gh-pages
+```
+
+Ou envie o conteúdo de `dist/` para uma branch e configure **Settings → Pages** para servi-la. O app funciona em `https://usuario.github.io/repositorio/`.
 
 ### Netlify
 
-1. Em <https://app.netlify.com>, escolha **Add new site** → **Import an existing project**.
-2. Selecione o repositório.
-3. Build command: *(vazio)* · Publish directory: `.` (raiz).
-4. **Deploy site**. Também é possível arrastar a pasta do projeto em
-   <https://app.netlify.com/drop>.
+- Build command: `npm run build`
+- Publish directory: `dist`
 
 ### Vercel
 
-1. Em <https://vercel.com/new>, importe o repositório.
-2. Framework preset: **Other**. Build command: *(vazio)*. Output directory: `.`.
-3. **Deploy**. O domínio `*.vercel.app` já tem HTTPS.
+O `vercel.json` já define build (`npm run build`) e saída (`dist`). Basta importar o repositório ou rodar `vercel --prod`.
 
-> **HTTPS é obrigatório** para o Service Worker em domínios reais. GitHub Pages,
-> Netlify e Vercel fornecem HTTPS automaticamente com certificado gratuito.
+Depois de publicar, o app fica instalável: no Android/desktop use o botão **“Instalar app”**; no iPhone, Compartilhar → **Adicionar à Tela de Início**.
 
-### Outras opções gratuitas
+## Formatos e limitações conhecidas
 
-Cloudflare Pages, GitLab Pages, Firebase Hosting (plano Spark) e Surge.sh também
-servem arquivos estáticos com HTTPS.
+| Formato | Conversão | Observações |
+| --- | --- | --- |
+| `.pdf` | Nenhuma (usado como está) | PDF protegido por senha ou corrompido mostra erro no card e não entra na união |
+| `.png`, `.jpg`, `.jpeg` | pdf-lib (`embedPng`/`embedJpg`) | Uma página A4 por imagem, com margem, proporção preservada e orientação EXIF corrigida; retrato/paisagem automático; lado maior limitado a 2600 px para economizar memória |
+| `.docx` | mammoth.js → HTML → html2pdf.js (jsPDF + html2canvas) | Mantém títulos, negrito/itálico, listas, tabelas e imagens; o resultado é **rasterizado** (texto não selecionável) e pode diferir do Word em fontes personalizadas, colunas, caixas de texto e layout complexo |
+| `.xlsx`, `.xls` | SheetJS → tabelas → jsPDF + autotable | Cada aba com conteúdo vira uma seção em página nova; cabeçalho repetido em cada página; paisagem automática em tabelas largas; abas vazias são ignoradas; texto real (selecionável), mas fontes são as padrão do PDF (caracteres fora do Latin-1, como emojis, podem não aparecer) |
 
-## Como o processamento funciona
+Outras limitações:
 
-1. Cada PDF é lido com `File.arrayBuffer()` e aberto pelo **PDF.js** (versão 4.10,
-   compatível com navegadores atuais e usado apenas no cliente) para obter o
-   número de páginas e desenhar a primeira página em um `<canvas>`.
-   O resultado vira um data URL e é exibido no card.
-2. Ao juntar, cada arquivo é aberto pelo **pdf-lib** e suas páginas são copiadas
-   (`copyPages`) para um documento novo, **na ordem atual da lista**.
-3. O documento é salvo em memória (`Uint8Array`), virou um `Blob` e é baixado via
-   `URL.createObjectURL` + `<a download>`.
-4. Nada sai do dispositivo: não há `fetch`/`XHR` para servidores, nem upload.
+- **`.doc` antigo, `.pptx`, `.odt`, `.csv`, `.gif`, `.webp`, `.heic`** não são suportados. O app avisa e sugere salvar como `.docx`, `.xlsx` ou PDF.
+- Word e Excel **não ficam idênticos** ao original: a conversão acontece no navegador e prioriza conteúdo (texto, títulos, listas, tabelas, imagens), não fidelidade absoluta de layout. Para fidelidade máxima, exporte como PDF no Word/Excel.
+- PDFs com criptografia (mesmo sem senha para abrir) podem ser recusados na junção — o app informa qual arquivo falhou.
+- Arquivos muito grandes (centenas de páginas em Word, planilhas com milhares de linhas) podem demorar e consumir bastante memória; o processamento é sequencial para reduzir picos.
+- O modo offline depende de o navegador suportar Service Worker (todos os navegadores atuais suportam).
 
-## Acessibilidade e privacidade
+## Estrutura do projeto
 
-- Estrutura semântica (`header`, `main`, `section`, `ol`/`li`), um único `h1` e
-  títulos hierarquizados.
-- Botões com `aria-label` incluindo o nome do arquivo e a posição.
-- Alternativa ao arrastar: botões "subir" e "descer" em cada card.
-- Mensagens de erro/sucesso em regiões `role="alert"` / `role="status"` e avisos
-  curtos para leitores de tela (`aria-live`).
-- Barra de progresso com `role="progressbar"` e `aria-valuenow` atualizado.
-- Foco visível (`:focus-visible`), link "Pular para o conteúdo", alvos de toque
-  de pelo menos 40×40 px e respeito a `prefers-reduced-motion`.
-- Contraste conferido nos dois temas.
-- Nenhum analytics, cookie ou requisição externa.
-
-## Limitações conhecidas
-
-- PDFs **protegidos por senha** são recusados (o navegador não tem uma caixa de
-  senha integrada ao fluxo de união). A mensagem indica exatamente o arquivo.
-- Arquivos muito grandes (centenas de MB) dependem da memória disponível no
-  dispositivo; o processamento é feito inteiramente na RAM.
-- A união preserva as páginas como estão; marcadores (bookmarks), formulários e
-  assinaturas digitais não são recriados no arquivo final.
-- O download automático pode exigir uma confirmação extra em alguns navegadores
-  móveis.
-
-## Atualizando a versão publicada
-
-Depois de alterar qualquer arquivo do app, rode:
-
-```bash
-npm run build
+```
+index.html                  interface (sprite SVG, área de upload, lista, painéis)
+vite.config.js              Vite + vite-plugin-pwa (Workbox, manifest)
+css/styles.css              tema claro/escuro, cards, status, prévia, tipografia do Word
+public/icons/               ícones do PWA (192, 512, maskable, favicons)
+public/pdfjs/               CMaps e fontes do PDF.js (copiados por script)
+scripts/copy-pdfjs-assets.mjs   copia os recursos do PDF.js antes de dev/build
+scripts/generate-icons.mjs      gera os PNGs sem dependências nativas
+src/main.js                 controlador: upload, fila de conversão, ordenação, junção
+src/ui.js                   cards, status, avisos (aria-live), progresso, download
+src/files.js                detecção de formato e mensagens de arquivos recusados
+src/format.js               utilidades (bytes, plural, nome do arquivo, nextFrame)
+src/pdfjs.js                PDF.js sob demanda: páginas, miniaturas e render da prévia
+src/preview.js              diálogo de prévia com navegação por página
+src/merge.js                união com pdf-lib e erros por arquivo
+src/pwa.js                  Service Worker e instalação (beforeinstallprompt/iOS)
+src/converters/index.js     registro dos conversores (import dinâmico)
+src/converters/image.js     imagem → PDF (A4, EXIF)
+src/converters/docx.js      Word → HTML (mammoth) → PDF (html2pdf)
+src/converters/excel.js     planilha → tabelas → PDF (jsPDF + autotable)
 ```
 
-Isso recalcula a versão do pré-cache em `sw.js`. Ao recarregar, o navegador
-detecta o novo Service Worker, baixa os arquivos atualizados e remove o cache
-antigo automaticamente.
+### Por que carrega rápido
 
-## Licença
+- O PDF.js e cada conversor são **chunks separados**, baixados apenas quando aparece um arquivo daquele tipo.
+- O Service Worker pré-cacheia todos esses chunks no primeiro acesso, então o uso offline também cobre Word/Excel.
+- A conversão é sequencial e cede o controle ao navegador entre etapas, para a interface continuar respondendo.
 
-Código do app: MIT. As bibliotecas em `vendor/` mantêm suas próprias licenças
-(incluídas na pasta `vendor/`).
+## Privacidade
+
+Os arquivos são lidos com `File.arrayBuffer()`/`Blob` e ficam apenas na memória da aba. O download é um `Blob` criado localmente. Não há requisições para servidores de terceiros nem analytics.

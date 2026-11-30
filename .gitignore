@@ -7,3 +7,8 @@ Thumbs.db
 
 .vercel
 .env*
+
+dist/
+.vite/
+test-fixtures/
+.deploy/

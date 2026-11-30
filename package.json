@@ -1,21 +1,30 @@
 {
   "name": "juntar-pdfs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "PWA offline para juntar vários PDFs em um único arquivo, direto no navegador.",
+  "description": "PWA offline para juntar PDFs, imagens, Word e Excel em um único PDF, direto no navegador.",
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "start": "node scripts/dev-server.mjs",
-    "vendor": "node scripts/copy-vendor.mjs",
-    "icons": "node scripts/generate-icons.mjs",
-    "precache": "node scripts/build-precache.mjs",
-    "build": "npm run vendor && npm run icons && npm run precache",
-    "postinstall": "npm run build"
+    "dev": "npm run assets:pdfjs && vite",
+    "start": "npm run dev",
+    "build": "npm run assets:pdfjs && vite build",
+    "preview": "vite preview",
+    "assets:pdfjs": "node scripts/copy-pdfjs-assets.mjs",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
+    "html2pdf.js": "^0.14.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "mammoth": "^1.13.0",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^4.10.38",
-    "sortablejs": "^1.15.7"
+    "pdfjs-dist": "4.10.38",
+    "sortablejs": "^1.15.7",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

@@ -3,14 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Juntar PDFs — una seus PDFs no navegador</title>
-  <meta name="description" content="Combine vários PDFs em um único arquivo, escolhendo a ordem. Tudo acontece no seu navegador: nenhum arquivo é enviado para servidores. Funciona offline.">
+  <title>Juntar PDFs — PDF, imagens, Word e Excel em um arquivo</title>
+  <meta name="description" content="Combine PDFs, imagens PNG/JPG, documentos do Word e planilhas do Excel em um único PDF, na ordem que quiser. Conversão e união acontecem no navegador: nenhum arquivo é enviado a servidores.">
   <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#080c17" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
 
-  <!-- PWA -->
-  <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="icons/favicon-96.png" sizes="96x96" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,12 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Juntar PDFs">
 
-  <link rel="stylesheet" href="css/styles.css">
-
-  <!-- Bibliotecas servidas localmente (nada de CDN) -->
-  <script src="vendor/pdf-lib.min.js" defer></script>
-  <script src="vendor/Sortable.min.js" defer></script>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="/src/main.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Pular para o conteúdo</a>
@@ -67,6 +60,10 @@
       <path d="M6.5 7l.9 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12"></path>
       <path d="M9.5 7V5.2a1.7 1.7 0 0 1 1.7-1.7h1.6a1.7 1.7 0 0 1 1.7 1.7V7"></path>
     </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    </symbol>
     <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <path d="M6 6l12 12M18 6 6 18"></path>
     </symbol>
@@ -99,11 +96,6 @@
       <path d="M12 16v4"></path>
       <path d="M12 7v6M9.5 10.5 12 13l2.5-2.5"></path>
     </symbol>
-    <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 15.5V3.5"></path>
-      <path d="m8 7.5 4-4 4 4"></path>
-      <path d="M5 13.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path>
-    </symbol>
   </svg>
 
   <header class="site-header">
@@ -127,7 +119,7 @@
       </svg>
       <div class="brand__text">
         <h1 class="brand__title">Juntar PDFs</h1>
-        <p class="brand__tagline">União de PDFs no navegador</p>
+        <p class="brand__tagline">PDF, imagens, Word e Excel em um só</p>
       </div>
     </div>
 
@@ -139,14 +131,16 @@
 
   <main class="app" id="app">
     <section class="hero" aria-labelledby="hero-title">
-      <h2 class="hero__title" id="hero-title">Junte vários PDFs em um só arquivo, na ordem que quiser.</h2>
-      <p class="hero__subtitle">Adicione os arquivos, arraste para ordenar e baixe o PDF unido em segundos.</p>
+      <h2 class="hero__title" id="hero-title">Junte PDFs, imagens, Word e Excel em um único PDF.</h2>
+      <p class="hero__subtitle">
+        Adicione os arquivos, ajuste a ordem e baixe o PDF pronto. A conversão e a união acontecem no seu navegador.
+      </p>
 
       <div class="privacy" role="note">
         <svg class="icon privacy__icon" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg>
         <div>
           <p class="privacy__title">Seus arquivos não saem do seu dispositivo</p>
-          <p class="privacy__text">Todo o processamento acontece neste navegador. Nada é enviado para servidores.</p>
+          <p class="privacy__text">Nada é enviado para servidores: todo o processamento acontece neste navegador.</p>
         </div>
       </div>
     </section>
@@ -157,16 +151,45 @@
         <span class="dropzone__icon" aria-hidden="true">
           <svg class="icon" focusable="false"><use href="#i-upload"></use></svg>
         </span>
-        <h2 class="dropzone__title" id="dropzone-title">Arraste seus PDFs para cá</h2>
+        <h2 class="dropzone__title" id="dropzone-title">Arraste seus arquivos para cá</h2>
         <p class="dropzone__or">ou</p>
         <button class="btn btn--primary" id="add-btn" type="button">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg>
-          <span>Adicionar PDFs</span>
+          <span>Adicionar arquivos</span>
         </button>
-        <p class="dropzone__hint">Apenas arquivos .pdf · Você pode adicionar mais depois</p>
-        <input class="visually-hidden" id="file-input" type="file" accept="application/pdf,.pdf" multiple>
+
+        <p class="dropzone__formats" aria-label="Formatos aceitos">
+          <span class="format-tag format-tag--pdf">PDF</span>
+          <span class="format-tag format-tag--image">PNG · JPG</span>
+          <span class="format-tag format-tag--docx">DOCX</span>
+          <span class="format-tag format-tag--excel">XLSX · XLS</span>
+        </p>
+
+        <p class="dropzone__hint">Você pode adicionar mais arquivos depois, sem perder a lista.</p>
+        <input class="visually-hidden" id="file-input" type="file"
+               accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.xls,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+               multiple>
       </div>
     </section>
+
+    <details class="notice">
+      <summary>Como funciona a conversão de Word e Excel</summary>
+      <div class="notice__body">
+        <p>
+          Os arquivos do Word (.docx) e do Excel (.xlsx/.xls) são convertidos para PDF no seu navegador,
+          sem enviar nada para a internet.
+        </p>
+        <p>
+          O resultado pode não ficar idêntico ao original: fontes personalizadas, layout complexo, colunas
+          sobrepostas, gráficos e fórmulas condicionais podem mudar de aparência. Para máxima fidelidade,
+          exporte o arquivo como PDF no Word/Excel antes de adicionar.
+        </p>
+        <p>
+          Imagens são ajustadas em páginas A4, com margem e proporção preservadas. Planilhas usam paisagem
+          automaticamente quando a tabela é larga e repetem o cabeçalho em cada página.
+        </p>
+      </div>
+    </details>
 
     <!-- Lista ordenável de arquivos -->
     <section class="files" aria-labelledby="files-title">
@@ -186,7 +209,7 @@
       <ol class="file-list" id="file-list"></ol>
       <p class="file-list__empty" id="list-empty">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg>
-        Os PDFs que você adicionar aparecem aqui.
+        Os arquivos que você adicionar aparecem aqui.
       </p>
 
       <p class="files__help" id="list-help">
@@ -197,22 +220,22 @@
     <!-- Nome do arquivo final e ação de juntar -->
     <section class="panel" id="merge-panel" aria-labelledby="merge-title">
       <div class="panel__head">
-        <h2 class="panel__title" id="merge-title">Gerar PDF unido</h2>
+        <h2 class="panel__title" id="merge-title">Gerar PDF</h2>
         <p class="panel__text">O download começa automaticamente quando o processamento termina.</p>
       </div>
 
       <div class="field">
         <label class="field__label" for="filename">Nome do arquivo final</label>
-        <input class="input" id="filename" name="filename" type="text" value="pdf-unido.pdf"
+        <input class="input" id="filename" name="filename" type="text" value="documento-unido.pdf"
                spellcheck="false" autocomplete="off" enterkeyhint="done">
       </div>
 
       <button class="btn btn--primary btn--block" id="merge-btn" type="button" disabled>
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-merge"></use></svg>
-        <span id="merge-label">Juntar PDFs</span>
+        <span id="merge-label">Juntar em PDF</span>
       </button>
 
-      <p class="hint" id="merge-hint">Adicione pelo menos 2 PDFs para juntar.</p>
+      <p class="hint" id="merge-hint">Adicione pelo menos 1 arquivo para gerar um PDF.</p>
 
       <div class="progress" id="progress" hidden>
         <div class="progress__track" id="progressbar" role="progressbar"
@@ -226,7 +249,7 @@
 
   <footer class="site-footer">
     <p class="site-footer__text">
-      Feito com pdf-lib, PDF.js e SortableJS · Processamento local, sem upload
+      Feito com pdf-lib, PDF.js, mammoth.js, SheetJS e SortableJS · Processamento local, sem upload
     </p>
     <p class="offline-badge" id="offline-badge" hidden>
       <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg>
@@ -239,6 +262,29 @@
 
   <!-- Notificações -->
   <div class="toasts" id="toasts" role="region" aria-label="Notificações"></div>
+
+  <!-- Prévia do PDF -->
+  <dialog class="dialog dialog--preview" id="preview-dialog" aria-labelledby="preview-title">
+    <div class="dialog__inner">
+      <div class="dialog__head">
+        <h2 class="dialog__title" id="preview-title">Prévia</h2>
+        <button class="icon-btn" id="preview-close" type="button" aria-label="Fechar prévia">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+
+      <p class="preview__meta" id="preview-meta"></p>
+      <div class="preview__stage" id="preview-stage">
+        <canvas id="preview-canvas" aria-label="Página do PDF"></canvas>
+        <p class="preview__empty" id="preview-empty">Gerando prévia…</p>
+      </div>
+
+      <div class="preview__nav">
+        <button class="btn btn--ghost" id="preview-prev" type="button">Anterior</button>
+        <button class="btn btn--ghost" id="preview-next" type="button">Próxima</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Instruções de instalação (principalmente iOS, que não tem beforeinstallprompt) -->
   <dialog class="dialog" id="install-dialog" aria-labelledby="install-dialog-title">
@@ -272,7 +318,7 @@
   </dialog>
 
   <noscript>
-    <p class="noscript">Este app precisa de JavaScript ativado para juntar os PDFs no seu dispositivo.</p>
+    <p class="noscript">Este app precisa de JavaScript ativado para converter e juntar os arquivos no seu dispositivo.</p>
   </noscript>
 </body>
 </html>

@@ -11,7 +11,7 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-const OUT_DIR = path.join(import.meta.dirname, '..', 'icons');
+const OUT_DIR = path.join(import.meta.dirname, '..', 'public', 'icons');
 const SS = 4; // fator de supersampling
 
 /* --------------------------------------------------------------------------
